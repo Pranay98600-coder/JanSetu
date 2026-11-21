@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FilePlus, MapPin, Send, ArrowLeft } from "lucide-react";
+import {
+  FilePlus,
+  MapPin,
+  Send,
+  ArrowLeft,
+  ImagePlus,
+  X
+} from "lucide-react";
 import api from "../../services/api";
 import LocationPicker from "../../components/citizen/LocationPicker";
 function SubmitComplaint() {
@@ -18,6 +25,8 @@ function SubmitComplaint() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [images, setImages] = useState([]);
+  const [imageError, setImageError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -34,8 +43,10 @@ function SubmitComplaint() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setSuccess("");
+    setImageError("");
 
     const hasLatitude = formData.latitude.trim() !== "";
     const hasLongitude = formData.longitude.trim() !== "";
@@ -53,7 +64,7 @@ function SubmitComplaint() {
       category: formData.category,
       address: formData.address.trim(),
       latitude: hasLatitude ? Number(formData.latitude) : null,
-      longitude: hasLongitude ? Number(formData.longitude) : null,
+      longitude: hasLatitude ? Number(formData.longitude) : null,
     };
 
     if (
@@ -72,7 +83,26 @@ function SubmitComplaint() {
     try {
       setLoading(true);
 
-      const response = await api.post("/citizen/complaints", payload);
+      const multipartData = new FormData();
+
+      multipartData.append(
+        "complaint",
+        new Blob([JSON.stringify(payload)], { type: "application/json" }),
+      );
+
+      images.forEach((image) => {
+        multipartData.append("images", image);
+      });
+
+      const response = await api.post(
+  "/citizen/complaints/with-images",
+  multipartData,
+  {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  }
+);
 
       setSuccess(
         `Complaint submitted successfully! Complaint Number: ${response.data.complaintNumber}`,
@@ -86,17 +116,58 @@ function SubmitComplaint() {
         latitude: "",
         longitude: "",
       });
+
+      setImages([]);
     } catch (err) {
       console.error("Complaint submission failed:", err);
-      console.log("Backend response:", err.response?.data);
-      console.log("HTTP status:", err.response?.status);
+      console.error("Backend response:", err.response?.data);
 
       setError(
-        JSON.stringify(err.response?.data) || "Unable to submit complaint.",
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "Unable to submit complaint.",
       );
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImageSelect = (e) => {
+    const selectedFiles = Array.from(e.target.files || []);
+
+    setImageError("");
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    const MAX_SIZE = 5 * 1024 * 1024;
+
+    if (images.length + selectedFiles.length > 5) {
+      setImageError("You can upload a maximum of 5 images.");
+      e.target.value = "";
+      return;
+    }
+
+    for (const file of selectedFiles) {
+      if (!allowedTypes.includes(file.type)) {
+        setImageError("Only JPG, PNG and WEBP images are allowed.");
+        e.target.value = "";
+        return;
+      }
+
+      if (file.size > MAX_SIZE) {
+        setImageError(`${file.name} exceeds the 5 MB limit.`);
+        e.target.value = "";
+        return;
+      }
+    }
+
+    setImages((prev) => [...prev, ...selectedFiles]);
+
+    e.target.value = "";
+  };
+
+  const removeImage = (index) => {
+    setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
   return (
@@ -215,6 +286,70 @@ function SubmitComplaint() {
                 max="180"
               />
             </div>
+          </div>
+        </div>
+
+        <div className="complaint-form-section">
+          <h3>
+            <ImagePlus size={19} />
+            Complaint Images
+          </h3>
+
+          <p className="complaint-coordinate-note">
+            Upload photos of the issue to help authorities understand the
+            problem. Images are optional.
+          </p>
+
+          <label className="complaint-image-upload">
+            <ImagePlus size={24} />
+
+            <span>
+              <strong>Click to upload images</strong>
+              <small>JPG, PNG or WEBP • Max 5 images • 5 MB each</small>
+            </span>
+
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleImageSelect}
+              disabled={images.length >= 5}
+            />
+          </label>
+
+          {imageError && (
+            <div className="complaint-form-error">{imageError}</div>
+          )}
+
+          {images.length > 0 && (
+            <div className="complaint-image-preview-grid">
+              {images.map((image, index) => (
+                <div
+                  className="complaint-image-preview"
+                  key={`${image.name}-${index}`}
+                >
+                  <img
+                    src={URL.createObjectURL(image)}
+                    alt={`Complaint preview ${index + 1}`}
+                  />
+
+                  <button
+                    type="button"
+                    className="complaint-image-remove"
+                    onClick={() => removeImage(index)}
+                    title="Remove image"
+                  >
+                    <X size={16} />
+                  </button>
+
+                  <div className="complaint-image-name">{image.name}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="complaint-image-count">
+            {images.length} / 5 images selected
           </div>
         </div>
 

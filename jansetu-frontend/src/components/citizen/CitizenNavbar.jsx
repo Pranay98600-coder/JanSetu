@@ -1,3 +1,4 @@
+
 import { Bell, LogOut, UserCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import authService from '../../services/authService';
@@ -9,6 +10,10 @@ function CitizenNavbar() {
   const handleLogout = () => {
     authService.logout();
     navigate('/login');
+  };
+
+  const handleProfileClick = () => {
+    navigate('/citizen/profile');
   };
 
   return (
@@ -23,8 +28,22 @@ function CitizenNavbar() {
           <Bell size={20} />
         </button>
 
-        <div className="citizen-profile">
+        {/* Clickable Citizen Profile */}
+        <div
+          className="citizen-profile citizen-profile-clickable"
+          onClick={handleProfileClick}
+          role="button"
+          tabIndex={0}
+          title="View Profile"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleProfileClick();
+            }
+          }}
+        >
           <UserCircle size={30} />
+
           <div>
             <strong>{user?.fullName || 'Citizen'}</strong>
             <span>Citizen</span>

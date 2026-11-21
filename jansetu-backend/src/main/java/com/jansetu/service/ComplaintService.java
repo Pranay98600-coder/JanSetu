@@ -178,4 +178,47 @@ public class ComplaintService {
 
         return ComplaintResponse.from(complaint);
     }
+    
+    @Transactional
+public Complaint createComplaintEntity(
+        CreateComplaintRequest request,
+        String email
+) {
+    User citizen = getCitizen(email);
+
+    Complaint complaint = new Complaint();
+
+    complaint.setComplaintNumber(
+            generateComplaintNumber()
+    );
+
+    complaint.setTitle(request.title().trim());
+    complaint.setDescription(
+            request.description().trim()
+    );
+    complaint.setCategory(request.category());
+    complaint.setAddress(request.address().trim());
+
+    complaint.setLatitude(request.latitude());
+    complaint.setLongitude(request.longitude());
+
+    complaint.setCitizen(citizen);
+
+    complaint.setStatus(ComplaintStatus.SUBMITTED);
+    complaint.setPriority(ComplaintPriority.MEDIUM);
+
+    Complaint savedComplaint =
+            complaintRepository.saveAndFlush(complaint);
+
+    // Record initial complaint history
+    complaintHistoryService.recordStatusChange(
+            savedComplaint,
+            null,
+            ComplaintStatus.SUBMITTED,
+            savedComplaint.getCitizen(),
+            "Complaint submitted by citizen"
+    );
+
+    return savedComplaint;
+}
 }
