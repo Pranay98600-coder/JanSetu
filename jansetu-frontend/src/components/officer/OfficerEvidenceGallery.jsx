@@ -1,76 +1,64 @@
-
-import { useEffect, useState } from "react";
-import { Image, RefreshCw, ExternalLink } from "lucide-react";
-import api from "../../services/api";
+import { useEffect, useState } from 'react';
+import { ExternalLink, Image } from 'lucide-react';
+import api from '../../services/api';
 
 function OfficerEvidenceGallery({ complaintId }) {
   const [evidence, setEvidence] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-    let objectUrls = [];
+    const objectUrls = [];
 
-    const fetchEvidence = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await api.get(
-          `/officer/complaints/${complaintId}/evidence`
-        );
-
-        const records = Array.isArray(response.data)
-          ? response.data
-          : [];
-
-        const results = await Promise.all(
-          records.map(async (item) => {
-            try {
-              const imageResponse = await api.get(
-                `/officer/complaints/${complaintId}/evidence/${item.id}/image`,
-                { responseType: "blob" }
-              );
-
-              const imageUrl = URL.createObjectURL(
-                imageResponse.data
-              );
-
-              objectUrls.push(imageUrl);
-
-              return { ...item, imageUrl };
-            } catch (imageError) {
-              console.error(
-                `Unable to load evidence image ${item.id}:`,
-                imageError
-              );
-
-              return { ...item, imageUrl: null };
-            }
-          })
-        );
-
-        if (active) {
-          setEvidence(results);
+    api.get(`/officer/complaints/${complaintId}/evidence`)
+      .then((response) => {
+        if (!Array.isArray(response.data)) {
+          throw new Error('Unexpected resolution evidence data received.');
         }
-      } catch (err) {
-        console.error("Evidence loading failed:", err);
 
+        return Promise.all(
+          response.data.map((item) =>
+            api.get(
+              `/officer/complaints/${complaintId}/evidence/${item.id}/image`,
+              { responseType: 'blob' },
+            )
+              .then((imageResponse) => {
+                const imageUrl = URL.createObjectURL(imageResponse.data);
+                if (!active) {
+                  URL.revokeObjectURL(imageUrl);
+                  return { ...item, imageUrl: null };
+                }
+
+                objectUrls.push(imageUrl);
+                return { ...item, imageUrl };
+              })
+              .catch((imageError) => {
+                console.error(
+                  `Unable to load evidence image ${item.id}:`,
+                  imageError,
+                );
+                return { ...item, imageUrl: null };
+              }),
+          ),
+        );
+      })
+      .then((results) => {
+        if (active) setEvidence(results);
+      })
+      .catch((requestError) => {
+        console.error('Evidence loading failed:', requestError);
         if (active) {
           setError(
-            err.response?.data?.message ||
-            "Unable to load resolution evidence."
+            requestError.response?.data?.message ||
+              requestError.message ||
+              'Unable to load resolution evidence.',
           );
         }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchEvidence();
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
       active = false;
@@ -79,7 +67,18 @@ function OfficerEvidenceGallery({ complaintId }) {
   }, [complaintId]);
 
   const formatDate = (date) => {
-    return date ? new Date(date).toLocaleString() : "—";
+    if (!date) return 'Date unavailable';
+
+    const parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) return 'Date unavailable';
+
+    return parsedDate.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   };
 
   return (
@@ -90,16 +89,16 @@ function OfficerEvidenceGallery({ complaintId }) {
             <Image size={21} />
             Resolution Evidence
           </h2>
-          <p>Photographs submitted for this complaint.</p>
+          <p>Photographs and remarks submitted for resolution.</p>
         </div>
       </div>
 
       {loading ? (
-        <p className="officer-evidence-message">
+        <p className="officer-evidence-message" role="status">
           Loading resolution evidence...
         </p>
       ) : error ? (
-        <div className="officer-evidence-error">
+        <div className="officer-evidence-error" role="alert">
           {error}
         </div>
       ) : evidence.length === 0 ? (
@@ -110,10 +109,7 @@ function OfficerEvidenceGallery({ complaintId }) {
       ) : (
         <div className="officer-evidence-grid">
           {evidence.map((item) => (
-            <article
-              className="officer-evidence-item"
-              key={item.id}
-            >
+            <article className="officer-evidence-item" key={item.id}>
               {item.imageUrl ? (
                 <a
                   href={item.imageUrl}
@@ -124,7 +120,7 @@ function OfficerEvidenceGallery({ complaintId }) {
                 >
                   <img
                     src={item.imageUrl}
-                    alt={item.originalFileName || "Resolution evidence"}
+                    alt={item.originalFileName || 'Resolution evidence'}
                   />
                   <span>
                     <ExternalLink size={17} />
@@ -138,14 +134,10 @@ function OfficerEvidenceGallery({ complaintId }) {
 
               <div className="officer-evidence-info">
                 <strong>
-                  {item.originalFileName || "Resolution photograph"}
+                  {item.originalFileName || 'Resolution photograph'}
                 </strong>
-
-                <p>{item.description || "No description provided."}</p>
-
-                <span>
-                  Uploaded: {formatDate(item.uploadedAt)}
-                </span>
+                <p>{item.description || 'No description provided.'}</p>
+                <span>Uploaded: {formatDate(item.uploadedAt)}</span>
               </div>
             </article>
           ))}

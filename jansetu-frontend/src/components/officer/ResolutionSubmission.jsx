@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Upload, ImagePlus, CheckCircle, X } from "lucide-react";
+import { Upload, ImagePlus, CheckCircle } from "lucide-react";
 import api from "../../services/api";
 
 function ResolutionSubmission({ complaintId, onSuccess }) {
@@ -18,6 +18,7 @@ function ResolutionSubmission({ complaintId, onSuccess }) {
 
     if (selectedImages.length > 5) {
       setError("You can upload a maximum of 5 images.");
+      setImages([]);
       e.target.value = "";
       return;
     }
@@ -30,6 +31,7 @@ function ResolutionSubmission({ complaintId, onSuccess }) {
 
     if (invalidImage) {
       setError("Only JPG, PNG and WEBP images are allowed.");
+      setImages([]);
       e.target.value = "";
       return;
     }
@@ -40,6 +42,7 @@ function ResolutionSubmission({ complaintId, onSuccess }) {
 
     if (oversizedImage) {
       setError("Each image must be smaller than 5 MB.");
+      setImages([]);
       e.target.value = "";
       return;
     }
@@ -58,8 +61,21 @@ function ResolutionSubmission({ complaintId, onSuccess }) {
       return;
     }
 
+    if (description.trim().length > 2000) {
+      setError("Resolution description must not exceed 2000 characters.");
+      return;
+    }
+
     if (images.length < 1 || images.length > 5) {
       setError("Please select between 1 and 5 resolution images.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        "Submitting this evidence will mark the complaint as resolved. Continue?",
+      )
+    ) {
       return;
     }
 
@@ -110,17 +126,20 @@ function ResolutionSubmission({ complaintId, onSuccess }) {
       </div>
 
       <form onSubmit={handleSubmit}>
-        <label>Resolution Description *</label>
+        <label htmlFor="resolution-description">Resolution Description *</label>
 
         <textarea
+          id="resolution-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Describe the work completed to resolve this complaint..."
           rows={4}
+          maxLength={2000}
+          disabled={loading}
           required
         />
 
-        <label>Upload Resolution Images *</label>
+        <label htmlFor="resolution-images">Upload Resolution Images *</label>
 
         <div className="officer-upload-area">
           <Upload size={27} />
@@ -130,10 +149,12 @@ function ResolutionSubmission({ complaintId, onSuccess }) {
           <span>JPG, PNG or WEBP • Maximum 5 images • 5 MB each</span>
 
           <input
+            id="resolution-images"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={handleImageChange}
+            disabled={loading}
           />
         </div>
 

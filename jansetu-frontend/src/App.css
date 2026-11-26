@@ -3586,6 +3586,446 @@ footer {
 
 /* Officer Profile */
 
+.officer-dashboard-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 11px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 8px;
+  background: #fff;
+  color: #0d47a1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.officer-dashboard-actions > div p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.officer-dashboard-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.officer-dashboard-error button {
+  margin-left: auto;
+  padding: 7px 11px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fff;
+  color: #b91c1c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.officer-stat-icon.red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.officer-dashboard-state,
+.officer-assigned-empty {
+  padding: 35px 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  color: #64748b;
+  text-align: center;
+}
+
+.officer-dashboard-empty svg,
+.officer-assigned-empty svg {
+  color: #0d47a1;
+}
+
+.officer-dashboard-empty h2,
+.officer-assigned-empty h2 {
+  margin: 10px 0 6px;
+  color: #1e293b;
+  font-size: 18px;
+}
+
+.officer-dashboard-empty p,
+.officer-assigned-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.officer-dashboard-lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  gap: 18px;
+}
+
+.officer-dashboard-list-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.officer-dashboard-list-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.officer-dashboard-list-heading h2 {
+  margin: 0 0 5px;
+  color: #1e293b;
+  font-size: 17px;
+}
+
+.officer-dashboard-list-heading p,
+.officer-dashboard-list-empty {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.officer-dashboard-list-heading > button {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.officer-dashboard-list-heading > svg {
+  color: #b91c1c;
+}
+
+.officer-dashboard-complaints {
+  display: grid;
+}
+
+.officer-dashboard-complaint {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 0;
+  border: 0;
+  border-top: 1px solid #f1f5f9;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.officer-dashboard-complaint:hover .officer-dashboard-complaint-copy strong {
+  color: #1d4ed8;
+}
+
+.officer-dashboard-complaint-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.officer-dashboard-complaint-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+
+.officer-dashboard-complaint-copy strong,
+.officer-dashboard-complaint-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.officer-dashboard-complaint-copy strong {
+  color: #334155;
+  font-size: 13px;
+}
+
+.officer-dashboard-complaint-copy small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.officer-dashboard-complaint > .officer-status-badge {
+  flex: 0 0 auto;
+}
+
+.assigned-complaint-filters {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.assigned-search {
+  min-width: min(100%, 300px);
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.officer-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.officer-filter-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #dbe3ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #64748b;
+}
+
+.officer-filter-control select {
+  min-width: 125px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+}
+
+.officer-filter-control:focus-within,
+.assigned-search:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.officer-filter-control select:focus-visible {
+  outline: none;
+}
+
+.assigned-complaint-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 12px;
+}
+
+.assigned-complaint-results-heading h2 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 18px;
+}
+
+.assigned-complaint-results-heading span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.assigned-complaints-table {
+  min-width: 1180px;
+}
+
+.officer-complaint-description,
+.officer-complaint-location {
+  display: -webkit-box;
+  max-width: 230px;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.officer-complaint-location {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+}
+
+.officer-complaint-location svg {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: text-bottom;
+}
+
+.officer-submission-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.officer-status-badge.submitted {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.officer-status-badge.under-review {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.officer-status-badge.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.officer-status-badge.reopened {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.officer-status-badge.closed {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.officer-investigation-card > p {
+  margin: -8px 0 16px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.officer-investigation-card label {
+  display: block;
+  margin-bottom: 7px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.officer-investigation-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.officer-investigation-card textarea:focus {
+  outline: 2px solid rgba(37, 99, 235, 0.18);
+  border-color: #2563eb;
+}
+
+.officer-investigation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.officer-investigation-actions > span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.officer-investigation-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.officer-history-date {
+  display: flex !important;
+  align-items: center;
+  gap: 5px;
+  margin: 5px 0;
+}
+
+.officer-history-actor {
+  display: block;
+  margin: 5px 0;
+}
+
+.officer-details-error button + button {
+  margin-left: 8px;
+}
+
+@media (max-width: 850px) {
+  .officer-dashboard-lists {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .officer-dashboard-actions,
+  .assigned-complaint-results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .assigned-complaint-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .assigned-search {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .officer-filter-control {
+    min-width: 0;
+  }
+
+  .officer-filter-control select {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .assigned-complaint-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .assigned-search {
+    grid-column: auto;
+  }
+
+  .officer-dashboard-list-card,
+  .officer-evidence-gallery,
+  .officer-details-card,
+  .officer-resolution-card {
+    padding: 17px;
+  }
+
+  .officer-dashboard-complaint {
+    align-items: flex-start;
+  }
+
+  .officer-dashboard-complaint > .officer-status-badge {
+    font-size: 9px;
+  }
+}
+
 .officer-profile-heading {
   margin-bottom: 25px;
 }

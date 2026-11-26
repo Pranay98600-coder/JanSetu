@@ -75,6 +75,23 @@ public class OfficerComplaintService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public ComplaintResponse getMyAssignedComplaint(
+            Long complaintId,
+            String email) {
+
+        User officer = getOfficer(email);
+
+        Complaint complaint = complaintRepository
+                .findByIdAndAssignedOfficerId(complaintId, officer.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Assigned complaint not found"
+                ));
+
+        return ComplaintResponse.from(complaint);
+    }
+
     @Transactional
     public ComplaintResponse updateComplaintStatus(
             Long complaintId,
@@ -94,20 +111,21 @@ public class OfficerComplaintService {
         ComplaintStatus newStatus = request.status();
 
         if (newStatus == ComplaintStatus.IN_PROGRESS) {
+            if (currentStatus != ComplaintStatus.ASSIGNED
+                    && currentStatus != ComplaintStatus.IN_PROGRESS) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Only ASSIGNED complaints can be started or IN_PROGRESS complaints can be updated"
+                );
+            }
 
-        	if (newStatus != ComplaintStatus.IN_PROGRESS) {
-        	    throw new ResponseStatusException(
-        	            HttpStatus.BAD_REQUEST,
-        	            "To resolve a complaint, submit resolution evidence"
-        	    );
-        	}
-
-        	if (currentStatus != ComplaintStatus.ASSIGNED) {
-        	    throw new ResponseStatusException(
-        	            HttpStatus.BAD_REQUEST,
-        	            "Only ASSIGNED complaints can be marked IN_PROGRESS"
-        	    );
-        	}
+            if (currentStatus == ComplaintStatus.IN_PROGRESS
+                    && (request.remarks() == null || request.remarks().isBlank())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Investigation remarks are required for an in-progress update"
+                );
+            }
 
         } else if (newStatus == ComplaintStatus.RESOLVED) {
 
@@ -130,13 +148,18 @@ public class OfficerComplaintService {
         complaint.setStatus(newStatus);
 
         Complaint updated = complaintRepository.save(complaint);
+        String remarks = request.remarks() == null || request.remarks().isBlank()
+                ? (newStatus == ComplaintStatus.IN_PROGRESS
+                        ? "Complaint progress updated by officer"
+                        : "Complaint resolved by officer")
+                : request.remarks().trim();
 
         complaintHistoryService.recordStatusChange(
                 updated,
                 previousStatus,
                 newStatus,
                 officer,
-                "Complaint progress updated by officer"
+                remarks
         );
 
         return ComplaintResponse.from(updated);

@@ -4,10 +4,13 @@ import com.jansetu.dto.response.ComplaintAttachmentResponse;
 import com.jansetu.entity.Complaint;
 import com.jansetu.entity.ComplaintAttachment;
 import com.jansetu.entity.User;
+import com.jansetu.enums.Role;
 import com.jansetu.repository.ComplaintAttachmentRepository;
 import com.jansetu.repository.ComplaintRepository;
 import com.jansetu.repository.UserRepository;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -64,6 +67,31 @@ public class ComplaintAttachmentService {
                         new RuntimeException(
                                 "Complaint not found or access denied"
                         ));
+    }
+
+    private Complaint getOfficerComplaint(
+            Long complaintId,
+            String email
+    ) {
+        User officer = userRepository.findByEmail(email.toLowerCase().trim())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Officer not found"
+                ));
+
+        if (officer.getRole() != Role.OFFICER) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Officer access required"
+            );
+        }
+
+        return complaintRepository
+                .findByIdAndAssignedOfficerId(complaintId, officer.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Assigned complaint not found"
+                ));
     }
 
     @Transactional
@@ -167,5 +195,37 @@ public class ComplaintAttachmentService {
         return evidenceStorageService.load(
                 attachment.getStoredFileName()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComplaintAttachmentResponse> getOfficerAttachments(
+            Long complaintId,
+            String email
+    ) {
+        Complaint complaint = getOfficerComplaint(complaintId, email);
+
+        return attachmentRepository
+                .findByComplaintIdOrderByUploadedAtDesc(complaint.getId())
+                .stream()
+                .map(ComplaintAttachmentResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getOfficerAttachmentImage(
+            Long complaintId,
+            Long attachmentId,
+            String email
+    ) {
+        getOfficerComplaint(complaintId, email);
+
+        ComplaintAttachment attachment = attachmentRepository
+                .findByIdAndComplaintId(attachmentId, complaintId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Complaint attachment not found"
+                ));
+
+        return evidenceStorageService.load(attachment.getStoredFileName());
     }
 }

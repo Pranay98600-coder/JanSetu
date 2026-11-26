@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.jansetu.dto.request.UpdateOfficerComplaintStatusRequest;
+import com.jansetu.dto.response.ComplaintAttachmentResponse;
 import com.jansetu.dto.response.ComplaintResponse;
 import com.jansetu.dto.response.ComplaintStatusHistoryResponse;
 import com.jansetu.dto.response.ResolutionEvidenceResponse;
+import com.jansetu.service.ComplaintAttachmentService;
 import com.jansetu.service.ComplaintHistoryQueryService;
 import com.jansetu.service.OfficerComplaintService;
 import com.jansetu.service.ResolutionEvidenceQueryService;
@@ -30,15 +32,18 @@ public class OfficerComplaintController {
     private final OfficerComplaintService officerComplaintService;
     private final ResolutionEvidenceQueryService evidenceQueryService;
     private final ComplaintHistoryQueryService historyQueryService;
+    private final ComplaintAttachmentService attachmentService;
 
     public OfficerComplaintController(
             OfficerComplaintService officerComplaintService,
             ResolutionEvidenceQueryService evidenceQueryService,
-            ComplaintHistoryQueryService historyQueryService) {
+            ComplaintHistoryQueryService historyQueryService,
+            ComplaintAttachmentService attachmentService) {
 
         this.officerComplaintService = officerComplaintService;
         this.evidenceQueryService = evidenceQueryService;
         this.historyQueryService = historyQueryService;
+        this.attachmentService = attachmentService;
     }
 
     // 1. Get all complaints assigned to the logged-in officer
@@ -54,7 +59,21 @@ public class OfficerComplaintController {
         return ResponseEntity.ok(complaints);
     }
 
-    // 2. Update complaint status
+    @GetMapping("/{id}")
+    public ResponseEntity<ComplaintResponse> getMyAssignedComplaint(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        ComplaintResponse complaint =
+                officerComplaintService.getMyAssignedComplaint(
+                        id,
+                        jwt.getSubject()
+                );
+
+        return ResponseEntity.ok(complaint);
+    }
+
+    // 3. Update complaint status
     @PatchMapping("/{id}/status")
     public ResponseEntity<ComplaintResponse> updateComplaintStatus(
             @PathVariable Long id,
@@ -71,7 +90,7 @@ public class OfficerComplaintController {
         return ResponseEntity.ok(response);
     }
 
-    // 3. Submit resolution evidence
+    // 4. Submit resolution evidence
     @PostMapping(
             value = "/{id}/resolution-evidence",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -93,7 +112,7 @@ public class OfficerComplaintController {
         return ResponseEntity.ok(response);
     }
 
-    // 4. Get complaint resolution evidence
+    // 5. Get complaint resolution evidence
     @GetMapping("/{id}/evidence")
     public ResponseEntity<List<ResolutionEvidenceResponse>> getComplaintEvidence(
             @PathVariable Long id,
@@ -107,7 +126,7 @@ public class OfficerComplaintController {
         );
     }
 
-    // 5. View resolution evidence image
+    // 6. View resolution evidence image
     @GetMapping("/{complaintId}/evidence/{evidenceId}/image")
     public ResponseEntity<Resource> viewEvidenceImage(
             @PathVariable Long complaintId,
@@ -129,7 +148,41 @@ public class OfficerComplaintController {
                 .body(image);
     }
 
-    // 6. Get complaint status history
+    @GetMapping("/{id}/attachments")
+    public ResponseEntity<List<ComplaintAttachmentResponse>> getComplaintAttachments(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return ResponseEntity.ok(
+                attachmentService.getOfficerAttachments(
+                        id,
+                        jwt.getSubject()
+                )
+        );
+    }
+
+    @GetMapping("/{complaintId}/attachments/{attachmentId}/image")
+    public ResponseEntity<Resource> viewComplaintAttachmentImage(
+            @PathVariable Long complaintId,
+            @PathVariable Long attachmentId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Resource image = attachmentService.getOfficerAttachmentImage(
+                complaintId,
+                attachmentId,
+                jwt.getSubject()
+        );
+
+        MediaType mediaType = MediaTypeFactory.getMediaType(image)
+                .orElse(MediaType.APPLICATION_OCTET_STREAM);
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .body(image);
+    }
+
+    // 7. Get complaint status history
     @GetMapping("/{id}/history")
     public ResponseEntity<List<ComplaintStatusHistoryResponse>> getHistory(
             @PathVariable Long id,
