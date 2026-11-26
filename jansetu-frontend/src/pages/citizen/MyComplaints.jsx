@@ -1,14 +1,60 @@
-
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  CalendarDays,
+  Eye,
   FileText,
+  MapPin,
   PlusCircle,
   RefreshCw,
-  Eye,
-  CalendarDays
+  Search,
+  SlidersHorizontal,
 } from 'lucide-react';
 import api from '../../services/api';
+
+const COMPLAINT_STATUSES = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'RESOLVED',
+  'REJECTED',
+  'REOPENED',
+  'CLOSED',
+];
+
+const STATUS_CLASSES = {
+  SUBMITTED: 'status-submitted',
+  UNDER_REVIEW: 'status-review',
+  ASSIGNED: 'status-assigned',
+  IN_PROGRESS: 'status-progress',
+  RESOLVED: 'status-resolved',
+  REJECTED: 'status-rejected',
+  REOPENED: 'status-reopened',
+  CLOSED: 'status-closed',
+};
+
+function formatStatus(status) {
+  if (!status) return 'Unknown';
+
+  return status
+    .replaceAll('_', ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function formatDate(date) {
+  if (!date) return 'Date unavailable';
+
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return 'Date unavailable';
+
+  return parsedDate.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 function MyComplaints() {
   const navigate = useNavigate();
@@ -16,68 +62,78 @@ function MyComplaints() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
 
-  const fetchComplaints = async () => {
-    try {
-      setLoading(true);
-      setError('');
-
-      const response = await api.get('/citizen/complaints');
-
-      setComplaints(
-        Array.isArray(response.data) ? response.data : []
-      );
-    } catch (err) {
-      console.error('Failed to fetch complaints:', err);
-      console.error('Backend response:', err.response?.data);
-
-      setError(
-        err.response?.data?.message ||
-        'Unable to load your complaints. Please try again.'
-      );
-    } finally {
-      setLoading(false);
-    }
+  const refreshComplaints = () => {
+    setError('');
+    setLoading(true);
+    setReloadKey((key) => key + 1);
   };
 
   useEffect(() => {
-    fetchComplaints();
-  }, []);
+    let active = true;
 
-  const getStatusClass = (status) => {
-    const statusClasses = {
-      SUBMITTED: 'status-submitted',
-      UNDER_REVIEW: 'status-review',
-      ASSIGNED: 'status-assigned',
-      IN_PROGRESS: 'status-progress',
-      RESOLVED: 'status-resolved',
-      REJECTED: 'status-rejected',
-      REOPENED: 'status-reopened',
-      CLOSED: 'status-closed'
+    api.get('/citizen/complaints')
+      .then((response) => {
+        if (active) {
+          setComplaints(Array.isArray(response.data) ? response.data : []);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch complaints:', err);
+        console.error('Backend response:', err.response?.data);
+
+        if (active) {
+          setError(
+            err.response?.data?.message ||
+              'Unable to load your complaints. Please try again.',
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
     };
+  }, [reloadKey]);
 
-    return statusClasses[status] || '';
-  };
+  const categories = useMemo(
+    () =>
+      [...new Set(complaints.map((complaint) => complaint.category).filter(Boolean))]
+        .sort((first, second) => first.localeCompare(second)),
+    [complaints],
+  );
 
-  const formatStatus = (status) => {
-    return status
-      ? status.replaceAll('_', ' ')
-      : 'Unknown';
-  };
+  const filteredComplaints = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
 
-  const formatDate = (date) => {
-    if (!date) return 'Date unavailable';
+    return complaints.filter((complaint) => {
+      const matchesSearch =
+        !normalizedSearch ||
+        [
+          complaint.title,
+          complaint.description,
+          complaint.complaintNumber,
+          complaint.id == null ? '' : String(complaint.id),
+        ]
+          .filter(Boolean)
+          .some((value) => value.toLowerCase().includes(normalizedSearch));
+      const matchesStatus =
+        !statusFilter || complaint.status === statusFilter;
+      const matchesCategory =
+        !categoryFilter || complaint.category === categoryFilter;
 
-    return new Date(date).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
+      return matchesSearch && matchesStatus && matchesCategory;
     });
-  };
+  }, [complaints, search, statusFilter, categoryFilter]);
 
   return (
     <div className="my-complaints-page">
-
       <div className="my-complaints-heading">
         <div>
           <h1>My Complaints</h1>
@@ -85,8 +141,9 @@ function MyComplaints() {
         </div>
 
         <button
+          type="button"
           className="my-complaints-refresh"
-          onClick={fetchComplaints}
+          onClick={refreshComplaints}
           disabled={loading}
         >
           <RefreshCw size={17} />
@@ -94,59 +151,29 @@ function MyComplaints() {
         </button>
       </div>
 
-      <div className="complaints-overview">
-        <div>
-          <span>Total Complaints</span>
-          <h2>{complaints.length}</h2>
-        </div>
-
-        <div>
-          <span>In Progress</span>
-          <h2>
-            {complaints.filter(c =>
-              c.status === 'IN_PROGRESS' ||
-              c.status === 'ASSIGNED' ||
-              c.status === 'UNDER_REVIEW'
-            ).length}
-          </h2>
-        </div>
-
-        <div>
-          <span>Resolved</span>
-          <h2>
-            {complaints.filter(c => c.status === 'RESOLVED').length}
-          </h2>
-        </div>
-      </div>
-
-      <div className="my-complaints-list-heading">
-        <h2>Complaint History</h2>
-        <span>{complaints.length} records</span>
-      </div>
-
       {loading ? (
-        <div className="complaints-message">
+        <div className="complaints-message" role="status">
           Loading your complaints...
         </div>
       ) : error ? (
-        <div className="complaints-error">
+        <div className="complaints-error" role="alert">
           {error}
-          <button onClick={fetchComplaints}>Try Again</button>
+          <button type="button" onClick={refreshComplaints}>
+            Try Again
+          </button>
         </div>
       ) : complaints.length === 0 ? (
         <div className="complaints-empty">
           <div className="complaints-empty-icon">
             <FileText size={35} />
           </div>
-
           <h2>No Complaints Yet</h2>
-
           <p>
-            You haven't submitted any civic complaints.
-            Report an issue to help improve your community.
+            You haven&apos;t submitted any civic complaints. Report an issue to
+            help improve your community.
           </p>
-
           <button
+            type="button"
             className="citizen-submit-btn"
             onClick={() => navigate('/citizen/submit-complaint')}
           >
@@ -155,66 +182,129 @@ function MyComplaints() {
           </button>
         </div>
       ) : (
-        <div className="complaints-table-wrapper">
-          <table className="citizen-complaints-table">
-            <thead>
-              <tr>
-                <th>Complaint Details</th>
-                <th>Category</th>
-                <th>Date Submitted</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
+        <>
+          <div className="complaint-filters" aria-label="Filter complaints">
+            <label className="complaint-search">
+              <Search size={18} aria-hidden="true" />
+              <span className="visually-hidden">Search complaints</span>
+              <input
+                type="search"
+                placeholder="Search title, description or complaint ID"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
 
-            <tbody>
-              {complaints.map((complaint) => (
-                <tr key={complaint.id}>
-                  <td>
-                    <strong>{complaint.title}</strong>
-                    <span className="complaint-number">
-                      {complaint.complaintNumber}
-                    </span>
-                  </td>
+            <label className="complaint-filter-select">
+              <SlidersHorizontal size={17} aria-hidden="true" />
+              <span className="visually-hidden">Filter by status</span>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="">All statuses</option>
+                {COMPLAINT_STATUSES.map((status) => (
+                  <option value={status} key={status}>
+                    {formatStatus(status)}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-                  <td>{complaint.category}</td>
+            <label className="complaint-filter-select">
+              <span className="visually-hidden">Filter by category</span>
+              <select
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+              >
+                <option value="">All categories</option>
+                {categories.map((category) => (
+                  <option value={category} key={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-                  <td>
-                    <span className="complaint-date">
-                      <CalendarDays size={15} />
-                      {formatDate(complaint.createdAt)}
-                    </span>
-                  </td>
+          <div className="my-complaints-list-heading">
+            <h2>Complaint History</h2>
+            <span>
+              {filteredComplaints.length} of {complaints.length} complaints
+            </span>
+          </div>
 
-                  <td>
-                    <span className={`priority-badge priority-${(complaint.priority || 'MEDIUM').toLowerCase()}`}>
-                      {complaint.priority || 'MEDIUM'}
-                    </span>
-                  </td>
+          {filteredComplaints.length === 0 ? (
+            <div className="complaints-message">
+              No complaints match your search or filters.
+            </div>
+          ) : (
+            <div className="citizen-complaint-list">
+              {filteredComplaints.map((complaint) => (
+                <article className="citizen-complaint-card" key={complaint.id}>
+                  <div className="citizen-complaint-card-main">
+                    <div className="citizen-complaint-card-heading">
+                      <div>
+                        <span className="complaint-number">
+                          {complaint.complaintNumber || `ID ${complaint.id}`}
+                        </span>
+                        <h3>{complaint.title || 'Title not available'}</h3>
+                      </div>
+                      <span
+                        className={`complaint-status-badge citizen-complaint-status ${
+                          STATUS_CLASSES[complaint.status] || ''
+                        }`}
+                      >
+                        {formatStatus(complaint.status)}
+                      </span>
+                    </div>
 
-                  <td>
-                    <span className={`complaint-status-badge ${getStatusClass(complaint.status)}`}>
-                      {formatStatus(complaint.status)}
-                    </span>
-                  </td>
+                    {complaint.description && (
+                      <p className="citizen-complaint-description">
+                        {complaint.description}
+                      </p>
+                    )}
 
-                  <td>
-                    <button
-                      className="complaint-view-btn"
-                      onClick={() =>
-                        navigate(`/citizen/complaints/${complaint.id}`)
-                      }
-                    >
-                      <Eye size={16} />
-                      View
-                    </button>
-                  </td>
-                </tr>
+                    <div className="citizen-complaint-meta">
+                      <span>
+                        <FileText size={15} />
+                        {complaint.category || 'Category unavailable'}
+                      </span>
+                      <span>
+                        <CalendarDays size={15} />
+                        {formatDate(complaint.createdAt)}
+                      </span>
+                      {complaint.priority && (
+                        <span
+                          className={`priority-badge priority-${complaint.priority.toLowerCase()}`}
+                        >
+                          Priority: {complaint.priority}
+                        </span>
+                      )}
+                      {complaint.address && (
+                        <span>
+                          <MapPin size={15} />
+                          {complaint.address}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="complaint-view-btn"
+                    onClick={() =>
+                      navigate(`/citizen/complaints/${complaint.id}`)
+                    }
+                  >
+                    <Eye size={16} />
+                    View Details
+                  </button>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

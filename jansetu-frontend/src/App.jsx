@@ -23,6 +23,7 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminReports from "./pages/admin/AdminReports";
 import AdminSettings from "./pages/admin/AdminSettings";
 import CitizenProfile from './pages/citizen/CitizenProfile';
+import TrackComplaint from "./pages/citizen/TrackComplaint";
 function HomePage() {
   const [backendStatus, setBackendStatus] = useState("CHECKING");
   const [message, setMessage] = useState("");
@@ -152,7 +153,8 @@ function App() {
             <Route path="submit-complaint" element={<SubmitComplaint />} />
             <Route path="complaints" element={<MyComplaints />} />
             <Route path="complaints/:id" element={<ComplaintDetails />} />
-            <Route path="/citizen/profile" element={<CitizenProfile />} />
+            <Route path="track" element={<TrackComplaint />} />
+            <Route path="profile" element={<CitizenProfile />} />
           </Route>
         </Route>
 

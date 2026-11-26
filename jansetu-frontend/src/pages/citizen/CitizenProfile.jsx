@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   ArrowLeft,
   MapPin,
-  FileText
+  FileText,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import authService from '../../services/authService';
@@ -15,30 +15,17 @@ function CitizenProfile() {
   const navigate = useNavigate();
   const user = authService.getUser();
 
-  const fullName =
-    user?.fullName || user?.name || user?.username || 'Citizen';
-
-  const email =
-    user?.email || user?.emailAddress || null;
-
-  const phone =
-    user?.phoneNumber || user?.phone || user?.mobileNumber || user?.mobile || null;
-
-  const userId =
-    user?.id || user?.userId || user?.citizenId || null;
-
-  const role =
-    user?.role || 'CITIZEN';
-
-  const address =
-    user?.address || user?.residentialAddress || user?.location || null;
+  const fullName = user?.fullName || 'Not available';
+  const email = user?.email || 'Not available';
+  const phone = user?.phone || 'Not available';
+  const userId = user?.id ?? 'Not available';
+  const role = user?.role || 'Not available';
 
   return (
     <div className="citizen-profile-page">
-
-      {/* Header */}
       <div className="citizen-profile-header">
         <button
+          type="button"
           className="citizen-profile-back"
           onClick={() => navigate('/citizen/dashboard')}
         >
@@ -50,7 +37,6 @@ function CitizenProfile() {
         <p>View your personal and account information.</p>
       </div>
 
-      {/* Profile Card */}
       <div className="citizen-profile-card">
         <div className="citizen-profile-avatar">
           <UserCircle size={75} />
@@ -63,17 +49,13 @@ function CitizenProfile() {
             <ShieldCheck size={15} />
             {role}
           </span>
-
-          {email && (
-            <p className="citizen-profile-email">
-              <Mail size={16} />
-              {email}
-            </p>
-          )}
+          <p className="citizen-profile-email">
+            <Mail size={16} />
+            {email}
+          </p>
         </div>
       </div>
 
-      {/* Personal Information */}
       <div className="citizen-profile-details-card">
         <h2>Personal Information</h2>
 
@@ -107,17 +89,15 @@ function CitizenProfile() {
           </div>
         </div>
 
-        {address && (
-          <div className="citizen-profile-detail">
-            <div className="citizen-profile-detail-icon">
-              <MapPin size={20} />
-            </div>
-            <div>
-              <span>Address</span>
-              <strong>{address}</strong>
-            </div>
+        <div className="citizen-profile-detail">
+          <div className="citizen-profile-detail-icon">
+            <MapPin size={20} />
           </div>
-        )}
+          <div>
+            <span>Residential Address</span>
+            <strong>Not available</strong>
+          </div>
+        </div>
 
         <div className="citizen-profile-detail">
           <div className="citizen-profile-detail-icon">
@@ -129,19 +109,16 @@ function CitizenProfile() {
           </div>
         </div>
 
-        {userId && (
-          <div className="citizen-profile-detail">
-            <div className="citizen-profile-detail-icon">
-              <FileText size={20} />
-            </div>
-            <div>
-              <span>User ID</span>
-              <strong>{userId}</strong>
-            </div>
+        <div className="citizen-profile-detail">
+          <div className="citizen-profile-detail-icon">
+            <FileText size={20} />
           </div>
-        )}
+          <div>
+            <span>User ID</span>
+            <strong>{userId}</strong>
+          </div>
+        </div>
       </div>
-
     </div>
   );
 }
